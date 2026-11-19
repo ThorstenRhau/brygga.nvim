@@ -159,6 +159,11 @@ Jupyter `executeCode`.
 
 If an edit opens no diff, see [When diffs appear](#when-diffs-appear).
 
+## Help
+
+The full reference ships with the plugin. Run `:help brygga` in Neovim, or
+read it on GitHub in [`doc/brygga.txt`](doc/brygga.txt).
+
 ## Development
 
 ```sh

@@ -15,6 +15,7 @@ before changing protocol behavior.
 - `lua/brygga/tools.lua`: one entry per MCP tool. `diff.lua` owns the
   blocking `openDiff` lifecycle, `selection.lua` owns selection tracking.
 - `plugin/brygga.lua`: the `:Brygga` command.
+- `doc/brygga.txt`: the shipped `:help` reference. Update it with `README.md`.
 
 ## Change conventions
 

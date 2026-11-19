@@ -1,0 +1,212 @@
+*brygga.txt*  Claude Code IDE bridge for Neovim
+
+                                      Type |gO| to see the table of contents.
+
+==============================================================================
+CONTENTS                                                     *brygga-contents*
+
+   1. Introduction ............................................ |brygga-intro|
+   2. Install ............................................... |brygga-install|
+   3. Usage ................................................... |brygga-usage|
+   4. Commands ............................................. |brygga-commands|
+   5. Configuration .......................................... |brygga-config|
+   6. Review edits ............................................. |brygga-diff|
+   7. What Claude sees ...................................... |brygga-context|
+   8. Lua API ................................................... |brygga-api|
+   9. How it works .............................................. |brygga-how|
+  10. Troubleshooting ............................... |brygga-troubleshooting|
+
+==============================================================================
+1. INTRODUCTION                                                 *brygga-intro*
+
+brygga lets Claude Code use Neovim as its IDE, the same way it uses the VS
+Code and JetBrains extensions. Brygga means "bridge" in Swedish. Start
+`claude`, type `/ide`, and Claude can see your selection, your diagnostics and
+your open files. When it asks permission to edit a file, the edit opens as a
+diff in Neovim.
+
+brygga is pure Lua, has no dependencies and needs Neovim 0.12 or newer. Its
+MCP, diff and SHA-1 code loads only when Claude first needs it, and the
+server runs on |vim.uv|, so it does not block the editor.
+
+==============================================================================
+2. INSTALL                                                    *brygga-install*
+
+These examples install the latest tagged release.
+
+With |vim.pack|: >lua
+    vim.pack.add({
+      {
+        src = 'https://github.com/ThorstenRhau/brygga.nvim',
+        version = vim.version.range('*'),
+      },
+    })
+    require('brygga').setup()
+<
+With lazy.nvim, `opts` makes lazy call `setup()`: >lua
+    { 'ThorstenRhau/brygga.nvim', version = '*', opts = {} }
+<
+Both plugin managers generate the help tags for this file.
+
+==============================================================================
+3. USAGE                                                        *brygga-usage*
+
+`setup()` starts the server. Without it, run |:Brygga| start when you want the
+server. Then connect Claude Code in one of two ways:
+
+  1. In a Neovim |:terminal|, run `claude`. It connects on its own, because
+     brygga sets `CLAUDE_CODE_SSE_PORT` in Neovim's environment.
+  2. In another terminal, run `claude` from a directory inside Neovim's
+     working directory or an LSP workspace root. Then type `/ide` and pick
+     Neovim, or start with `claude --ide`.
+
+brygga shows a message when Claude Code connects or disconnects.
+
+==============================================================================
+4. COMMANDS                                                  *brygga-commands*
+
+                                                                     *:Brygga*
+:Brygga [status]
+    Shows the port, the number of connected clients and the lock file. This is
+    the default when you give no subcommand.
+
+:Brygga start
+    Starts the server. If it already runs, brygga reports the port.
+
+:Brygga stop
+    Stops the server, closes open diffs and removes the lock file.
+
+:[range]Brygga send
+    Adds the current file to Claude's prompt as an @-mention. With a range,
+    it adds only those lines. It needs a connected client and a buffer that
+    is a file. Pressing |:| in Visual mode fills in the range for you.
+    Example: >lua
+        vim.keymap.set('x', '<leader>cs', ':Brygga send<CR>', {
+          desc = 'Send selection to Claude',
+        })
+<
+==============================================================================
+5. CONFIGURATION                                               *brygga-config*
+
+                                                              *brygga.setup()*
+require('brygga').setup({opts})
+    Applies {opts} and starts the server unless `auto_start` is `false`. These
+    are the defaults: >lua
+        require('brygga').setup({
+          auto_start = true,
+        })
+<
+                                                    *brygga-config-auto_start*
+auto_start ~
+    Boolean, default `true`.
+    Starts the server when `setup()` runs. Set it to `false` to start the
+    server yourself with |:Brygga| start or |brygga.start()|.
+
+==============================================================================
+6. REVIEW EDITS                                                  *brygga-diff*
+
+When Claude proposes a change, brygga opens a new tab with the file on the
+left and the proposal on the right, both in |diff-mode|.
+
+  Key        Result ~
+  `:w`        Accepts the change. You can edit the proposal first. Claude
+             then writes the file.
+  `:q`        Rejects the change.
+
+If the file has unsaved changes in Neovim, brygga does not open the diff. Save
+the file and ask Claude again.
+
+                                                            *brygga-diff-when*
+Claude Code asks Neovim for a diff only when it needs your approval:
+
+  - In the default permission mode, it asks. In the accept edits, auto and
+    bypass permissions modes, it writes the file directly, so no diff opens.
+    Everything else, such as diagnostics, still works.
+  - Only the Edit and Write tools open diffs. A file changed by a shell
+    command, such as `sed` or a heredoc, never does.
+  - An edit without a diff still changes the file on disk. Set 'autoread' or
+    run |:checktime| to load it into the open buffer.
+
+==============================================================================
+7. WHAT CLAUDE SEES                                           *brygga-context*
+
+Selection ~
+Claude sees your selection and follows it as the cursor moves. A Visual
+selection stays after <Esc> until the cursor moves, so you can switch to
+Claude without losing it. brygga debounces updates, which sends one message
+after a burst of cursor moves.
+
+Diagnostics ~
+Claude reads |vim.diagnostic| entries and is told when they change. brygga
+debounces these updates too.
+
+Files and buffers ~
+Claude can open files, list open buffers and workspace folders, check for
+unsaved changes and save documents.
+
+brygga does not support Jupyter `executeCode`.
+
+==============================================================================
+8. LUA API                                                        *brygga-api*
+
+                                                              *brygga.start()*
+require('brygga').start()
+    Starts the server, writes the lock file and sets `CLAUDE_CODE_SSE_PORT`.
+    Does nothing but report the port when the server already runs.
+
+                                                               *brygga.stop()*
+require('brygga').stop()
+    Stops the server, closes open diffs, removes the lock file and clears
+    `CLAUDE_CODE_SSE_PORT`. brygga also does this when Neovim exits.
+
+                                                               *brygga.send()*
+require('brygga').send({path}, {first}, {last})
+    Adds {path} to Claude's prompt as an @-mention. {first} and {last} are
+    optional 1-based line numbers. This is what |:Brygga| send calls.
+
+                                                         *brygga.is_running()*
+require('brygga').is_running()
+    Returns `true` when the server runs.
+
+                                                               *brygga.port()*
+require('brygga').port()
+    Returns the port of the running server, or `nil`.
+
+                                                       *brygga.client_count()*
+require('brygga').client_count()
+    Returns the number of connected Claude Code clients.
+
+==============================================================================
+9. HOW IT WORKS                                                   *brygga-how*
+
+brygga runs a WebSocket server on `127.0.0.1` with a random port and a random
+auth token. It writes a lock file to `~/.claude/ide/<port>.lock`, or to the
+`ide` directory inside `$CLAUDE_CONFIG_DIR`, with mode 0600. Claude Code reads
+that file to find the server and the token. brygga removes the file when
+Neovim exits.
+
+The lock file lists Neovim's working directory and the LSP workspace roots.
+`/ide` offers Neovim only when Claude's directory is inside one of them.
+brygga updates the file when |DirChanged|, |LspAttach| or |LspDetach| fires.
+
+Claude Code decides which tools to call. The model reads diagnostics
+directly, and the CLI uses the other tools internally.
+
+==============================================================================
+10. TROUBLESHOOTING                                   *brygga-troubleshooting*
+
+`/ide` does not list Neovim:
+
+  - Run |:checkhealth| brygga. It checks the Neovim version, the `claude`
+    command, the lock file and the proxy settings, and says how to fix each
+    problem.
+  - Run |:Brygga| status to see if the server runs.
+  - Start `claude` from a directory inside Neovim's working directory or an
+    LSP workspace root.
+  - Look for the lock file in `~/.claude/ide/`.
+  - If you set an HTTP proxy variable, add `localhost,127.0.0.1` to
+    `no_proxy`.
+
+If an edit opens no diff, see |brygga-diff-when|.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:
