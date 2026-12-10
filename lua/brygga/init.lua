@@ -2,6 +2,7 @@
 -- mcp, tools and diff load on Claude's first message to keep them out of Neovim startup.
 local lockfile = require('brygga.lockfile')
 local selection = require('brygga.selection')
+local util = require('brygga.util')
 local websocket = require('brygga.websocket')
 
 local M = {}
@@ -151,7 +152,7 @@ function M.start()
     group = group,
     callback = function(ev)
       if vim.api.nvim_buf_get_name(ev.buf) ~= '' then
-        changed[vim.uri_from_bufnr(ev.buf)] = true
+        changed[util.uri_from_buf(ev.buf)] = true
       end
       timer:stop()
       timer:start(300, 0, send_changed)

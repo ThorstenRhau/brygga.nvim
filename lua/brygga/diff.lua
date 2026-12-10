@@ -18,6 +18,9 @@ local M = {}
 ---@type table<string, brygga.Diff>
 local diffs = {}
 
+-- Neovim 0.13 renamed the "buffer" autocmd key to "buf" and deprecated the old one; 0.12.0 only knows "buffer".
+local BUF_KEY = vim.fn.has('nvim-0.13') == 1 and 'buf' or 'buffer'
+
 local function text(value)
   return { type = 'text', text = value }
 end
@@ -107,7 +110,7 @@ local function build(diff, new_text)
   vim.cmd.diffthis()
 
   vim.api.nvim_create_autocmd('BufWriteCmd', {
-    buffer = proposed,
+    [BUF_KEY] = proposed,
     callback = function()
       vim.bo[proposed].modified = false
       resolve(diff, { text('FILE_SAVED'), text(contents(proposed)) })
@@ -115,7 +118,7 @@ local function build(diff, new_text)
     end,
   })
   vim.api.nvim_create_autocmd('BufWipeout', {
-    buffer = proposed,
+    [BUF_KEY] = proposed,
     callback = function()
       reject(diff)
       -- Closing the proposal closes the whole diff, accepted or not. Windows cannot change

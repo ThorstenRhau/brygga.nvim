@@ -56,7 +56,7 @@ local function region(buf, a, b, mode)
   return {
     text = text,
     filePath = path,
-    fileUrl = vim.uri_from_fname(path),
+    fileUrl = util.uri_from_fname(path),
     selection = {
       start = pos(buf, start_line, start_byte),
       ['end'] = pos(buf, end_line, end_byte),
@@ -82,7 +82,7 @@ function M.current()
   return {
     text = '',
     filePath = path,
-    fileUrl = vim.uri_from_fname(path),
+    fileUrl = util.uri_from_fname(path),
     selection = { start = p, ['end'] = p, isEmpty = true },
   }
 end

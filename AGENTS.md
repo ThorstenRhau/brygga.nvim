@@ -22,6 +22,10 @@ before changing protocol behavior.
 - Match tool names, inputs and result shapes to the VS Code extension; the CLI
   rejects anything else. Record verified protocol changes in
   `docs/protocol.md`.
+- Support Neovim 0.12 and 0.13 without deprecated API. `vim.uri_*` are
+  resolved once in `util.lua` (0.13 renames them to `vim.uri.*`); the autocmd
+  `buffer` key is `buf` on 0.13 (`BUF_KEY` in `diff.lua`). Since 0.13,
+  `:checkhealth` fills its buffer asynchronously, so tests wait for buffer text.
 - uv callbacks run in a fast context: schedule before calling the Neovim API.
 - To close a socket after a final write (close frame, HTTP error), use
   `shutdown` and close in its callback. Closing right away cancels the write.

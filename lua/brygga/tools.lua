@@ -56,7 +56,7 @@ local function diagnostics_for(buf)
     }
   end
   return {
-    uri = vim.uri_from_bufnr(buf),
+    uri = util.uri_from_buf(buf),
     linesInFile = vim.api.nvim_buf_line_count(buf),
     diagnostics = items,
   }
@@ -87,7 +87,7 @@ local function open_file(args)
     return json({
       success = true,
       filePath = path,
-      fileUrl = vim.uri_from_fname(path),
+      fileUrl = util.uri_from_fname(path),
       message = 'Opened file: ' .. path,
       languageId = vim.bo[buf].filetype ~= '' and vim.bo[buf].filetype or 'plaintext',
       lineCount = vim.api.nvim_buf_line_count(buf),
@@ -194,7 +194,7 @@ M.list = {
         if vim.bo[buf].buflisted and vim.api.nvim_buf_is_loaded(buf) and util.is_file_buffer(buf) then
           local path = vim.api.nvim_buf_get_name(buf)
           tabs[#tabs + 1] = {
-            uri = vim.uri_from_fname(path),
+            uri = util.uri_from_fname(path),
             isActive = buf == current,
             isPinned = false,
             isPreview = false,
@@ -220,7 +220,7 @@ M.list = {
     handler = function()
       local folders = {}
       for i, path in ipairs(lockfile.workspace_folders()) do
-        folders[i] = { name = vim.fs.basename(path), uri = vim.uri_from_fname(path), path = path, index = i - 1 }
+        folders[i] = { name = vim.fs.basename(path), uri = util.uri_from_fname(path), path = path, index = i - 1 }
       end
       return json({
         success = true,
@@ -239,9 +239,9 @@ M.list = {
     handler = function(args)
       local result = {}
       if args.uri and args.uri ~= '' then
-        local path = util.canonical(args.uri:match('^file://') and vim.uri_to_fname(args.uri) or args.uri)
+        local path = util.canonical(args.uri:match('^file://') and util.uri_to_fname(args.uri) or args.uri)
         local buf = util.find_buffer(path)
-        result[1] = buf and diagnostics_for(buf) or { uri = vim.uri_from_fname(path), diagnostics = {} }
+        result[1] = buf and diagnostics_for(buf) or { uri = util.uri_from_fname(path), diagnostics = {} }
       else
         for _, buf in ipairs(vim.api.nvim_list_bufs()) do
           if vim.api.nvim_buf_is_loaded(buf) and util.is_file_buffer(buf) and #vim.diagnostic.get(buf) > 0 then

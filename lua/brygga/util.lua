@@ -1,10 +1,23 @@
 local M = {}
 
+-- Neovim 0.13 moved the vim.uri_* functions into the vim.uri module and deprecated the old
+-- names; 0.12 only has the old names. Resolve once here so call sites use one name.
+local uri = vim.uri
+M.uri_to_fname = uri and uri.to_fname or vim.uri_to_fname
+M.uri_from_fname = uri and uri.from_fname or vim.uri_from_fname
+M.uri_from_buf = uri and uri.from_buf or vim.uri_from_bufnr
+
 --- True for buffers that hold a real file (not terminals, prompts or plugin UIs).
+--- brygga's own diff buffers are excluded by name: a restored session (:restart on 0.13 saves one)
+--- brings them back with buftype ''.
 ---@param buf integer
 ---@return boolean
 function M.is_file_buffer(buf)
-  return vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == '' and vim.api.nvim_buf_get_name(buf) ~= ''
+  if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= '' then
+    return false
+  end
+  local name = vim.api.nvim_buf_get_name(buf)
+  return name ~= '' and not vim.startswith(name, 'brygga://')
 end
 
 --- Absolute path with symlinks resolved, as Neovim names buffers (/var/x is /private/var/x on macOS).

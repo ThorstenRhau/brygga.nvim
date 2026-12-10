@@ -1,4 +1,6 @@
 -- Discovery file Claude Code reads from ~/.claude/ide/<port>.lock to find this server.
+local util = require('brygga.util')
+
 local M = {}
 
 -- Content last written per lock path, so unchanged refreshes skip the disk. Most refreshes
@@ -37,7 +39,7 @@ function M.workspace_folders()
   add(vim.fn.getcwd())
   for _, client in ipairs(vim.lsp.get_clients()) do
     for _, folder in ipairs(client.workspace_folders or {}) do
-      add(vim.uri_to_fname(folder.uri))
+      add(util.uri_to_fname(folder.uri))
     end
   end
   return folders
